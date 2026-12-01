@@ -1,0 +1,49 @@
+/* ==============================================================================
+ *  PROFESSORE DIGITALE - Festivita
+ *  Sezione con calendario ad albero, cambio aspetto del Professore e tombola interattiva.
+ *  JavaScript puro (ES5), nessuna libreria. Ideato e sviluppato da Danilo D'Auria - Licenza MIT
+ *  Contenuti CC BY-NC-SA 4.0
+ * ============================================================================== */
+
+.fest-tree { list-style: none; padding: 0; margin: 0; }
+.fest-tree li { margin: .35rem 0; }
+.fest-month { cursor: pointer; padding: .5rem .75rem; border-radius: 10px; background: var(--card-bg, #f4f6fa); display: flex; align-items: center; gap: .6rem; }
+.fest-month:hover { background: var(--card-hover, #e8ecf4); }
+.fest-month .ico { font-size: 1.3rem; }
+.fest-month .nome { font-weight: 600; }
+.fest-month .aperto { margin-left: auto; opacity: .6; }
+.fest-children { list-style: none; padding-left: 1.6rem; margin: .3rem 0 .6rem; display: none; }
+.fest-children.open { display: block; }
+.fest-item { padding: .45rem .7rem; border-radius: 8px; cursor: pointer; }
+.fest-item:hover { background: var(--card-hover, #e8ecf4); }
+.fest-item.attivo { background: var(--accent, #1d5c8f); color: #fff; }
+.fest-panel { margin-top: 1rem; padding: 1rem; border-radius: 12px; background: var(--card-bg, #f4f6fa); }
+.fest-panel h2 { margin-top: 0; }
+.fest-tombola { display: grid; gap: .6rem; }
+.fest-tombola .tabellone { display: grid; grid-template-columns: repeat(10, 1fr); gap: .35rem; }
+.fest-tombola .num { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #fff; border: 1px solid #ccd; font-weight: 600; }
+.fest-tombola .num.estratto { background: #f59e0b; color: #fff; }
+.fest-tombola .num.ultimo { outline: 3px solid #c2410c; }
+.fest-tombola .cartella { display: grid; grid-template-columns: repeat(9, 1fr); gap: .25rem; margin-top: .6rem; }
+.fest-tombola .cella { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: #fff; border: 1px solid #ccd; font-size: .9rem; }
+.fest-tombola .cella.vuota { background: transparent; border: none; }
+.fest-tombola .cella.segnato { background: #22c55e; color: #fff; text-decoration: line-through; }
+.fest-tombola .cella.estratto { background: #f59e0b; color: #fff; }
+.fest-tombola .controlli { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+.fest-tombola .esito { margin-top: .6rem; font-weight: 600; color: #1d5c8f; }
+
+/* overlay cappello + barba da Babbo Natale sull'avatar del Professore */
+.costume-natale .brand { position: relative; }
+.costume-natale .brand::before {
+  content: "🎅";
+  position: absolute;
+  top: -10px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.5rem;
+  pointer-events: none;
+  z-index: 2;
+}
+.costume-natale .brand svg { filter: drop-shadow(0 0 8px rgba(220,38,38,.35)); }
+.costume-natale .hero svg { filter: drop-shadow(0 0 6px rgba(220,38,38,.25)); }
+
+@media (prefers-reduced-motion: reduce) { .fest-month, .fest-item { transition: none; } }
