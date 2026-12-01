@@ -1,0 +1,25 @@
+{
+  "id": "festivita",
+  "titolo": "Festività italiane",
+  "licenza": "CC BY-NC-SA 4.0",
+  "domande": [
+    {
+      "domanda": "Quale festa si celebra il 25 dicembre?",
+      "opzioni": ["Pasqua", "Natale", "Epifania", "Ferragosto"],
+      "corretta": 1,
+      "spiegazione": "Il 25 dicembre si festeggia il Natale."
+    },
+    {
+      "domanda": "Chi porta i regali la notte dell'Epifania?",
+      "opzioni": ["Babbo Natale", "La Befana", "Il Coniglio pasquale", "San Valentino"],
+      "corretta": 1,
+      "spiegazione": "La Befana porta dolci (o carbone) ai bambini la notte tra il 5 e il 6 gennaio."
+    },
+    {
+      "domanda": "Il 15 agosto in Italia si festeggia:",
+      "opzioni": ["Ferragosto", "Ognissanti", "La Liberazione", "La Repubblica"],
+      "corretta": 0,
+      "spiegazione": "Il 15 agosto è il Ferragosto, festa dell'Assunzione."
+    }
+  ]
+}
