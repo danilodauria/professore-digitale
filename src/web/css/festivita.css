@@ -1,7 +1,8 @@
 /* ==============================================================================
  *  PROFESSORE DIGITALE - Festivita
- *  Sezione con calendario ad albero, cambio aspetto del Professore e tombola interattiva.
- *  JavaScript puro (ES5), nessuna libreria. Ideato e sviluppato da Danilo D'Auria - Licenza MIT
+ *  Calendario ad albero, tombola con cartellone, cartelle sui telefoni (QR),
+ *  stampa delle cartelle e costume del Professore legato al calendario.
+ *  Ideato e sviluppato da Danilo D'Auria - Licenza MIT
  *  Contenuti CC BY-NC-SA 4.0
  * ============================================================================== */
 
@@ -19,31 +20,88 @@
 .fest-item.attivo { background: var(--accent, #1d5c8f); color: #fff; }
 .fest-panel { margin-top: 1rem; padding: 1rem; border-radius: 12px; background: var(--card-bg, #f4f6fa); }
 .fest-panel h2 { margin-top: 0; }
-.fest-tombola { display: grid; gap: .6rem; }
-.fest-tombola .tabellone { display: grid; grid-template-columns: repeat(10, 1fr); gap: .35rem; }
-.fest-tombola .num { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #fff; border: 1px solid #ccd; font-weight: 600; }
-.fest-tombola .num.estratto { background: #f59e0b; color: #fff; }
-.fest-tombola .num.ultimo { outline: 3px solid #c2410c; }
-.fest-tombola .cartella { display: grid; grid-template-columns: repeat(9, 1fr); gap: .25rem; margin-top: .6rem; }
-.fest-tombola .cella { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: #fff; border: 1px solid #ccd; font-size: .9rem; }
-.fest-tombola .cella.vuota { background: transparent; border: none; }
-.fest-tombola .cella.segnato { background: #22c55e; color: #fff; text-decoration: line-through; }
-.fest-tombola .cella.estratto { background: #f59e0b; color: #fff; }
-.fest-tombola .controlli { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
-.fest-tombola .esito { margin-top: .6rem; font-weight: 600; color: #1d5c8f; }
 
-/* overlay cappello + barba da Babbo Natale sull'avatar del Professore */
-.costume-natale .brand { position: relative; }
-.costume-natale .brand::before {
-  content: "🎅";
-  position: absolute;
-  top: -10px; left: 50%;
-  transform: translateX(-50%);
-  font-size: 1.5rem;
+/* ---------------------------------------------------------------- tombola */
+.fest-tombola { display: grid; gap: .7rem; }
+.fest-ultimo-riga { display: flex; align-items: center; gap: 1rem; }
+.fest-palla { width: 4.8rem; height: 4.8rem; border-radius: 50%; background: #f59e0b; color: #fff;
+  display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-weight: 800; flex: none;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.12); }
+.fest-ultimo-testo { font-size: 1.1rem; font-weight: 700; }
+
+.fest-tabellone { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: .45rem; }
+.fest-decina { display: grid; grid-template-columns: repeat(2, 1fr); gap: .22rem; padding: .35rem;
+  border-radius: 10px; background: rgba(29, 92, 143, .06); }
+.fest-decina-titolo { grid-column: 1 / -1; text-align: center; font-size: .7rem; font-weight: 700; opacity: .6; }
+.fest-num { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 6px;
+  background: #fff; border: 1px solid #ccd5e0; font-weight: 600; font-size: .88rem; }
+.fest-num.estratto { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+.fest-num.ultimo { outline: 3px solid #c2410c; outline-offset: 1px; }
+
+.fest-comandi { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.fest-esito { min-height: 1.6rem; font-weight: 700; color: #1d5c8f; }
+
+/* --------------------------------------------------- cartelle digitali (QR) */
+.fest-digitale { margin-top: .4rem; padding: .9rem; border-radius: 12px;
+  background: rgba(29, 92, 143, .06); border: 1px solid rgba(29, 92, 143, .2); }
+.fest-digitale h3 { margin: 0 0 .5rem; }
+.fest-digitale-riga { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; }
+.fest-qr { background: #fff; padding: .5rem; border-radius: 10px; line-height: 0; flex: none; }
+.fest-qr svg { width: 190px; height: 190px; }
+.fest-qr-info { flex: 1 1 14rem; }
+.fest-url { word-break: break-all; font-size: .85rem; }
+.fest-giocatori { margin: .3rem 0 0 1.3rem; padding: 0; }
+.fest-giocatori li { margin: .2rem 0; }
+
+/* cartella locale (senza telefono) */
+.fest-cartella { display: grid; grid-template-columns: repeat(9, 1fr); gap: .25rem; max-width: 36rem; }
+.fest-cella { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 6px;
+  background: #fff; border: 1px solid #ccd5e0; font-size: .9rem; font-weight: 600; }
+.fest-cella.vuota { background: transparent; border: none; }
+.fest-cella.estratto { background: #fde7c3; border-color: #f59e0b; }
+.fest-cella.segnato { background: #22c55e; border-color: #22c55e; color: #fff; text-decoration: line-through; }
+
+/* ---------------------------------------------------- costume del Professore */
+.brand { position: relative; }
+/* il fumetto della festa in corso (emoji) accanto all'avatar */
+.in-festa .brand::after {
+  content: attr(data-festa-ico);
+  position: absolute; top: -6px; right: -2px;
+  font-size: 1.05rem; line-height: 1;
   pointer-events: none;
-  z-index: 2;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .28));
 }
-.costume-natale .brand svg { filter: drop-shadow(0 0 8px rgba(220,38,38,.35)); }
-.costume-natale .hero svg { filter: drop-shadow(0 0 6px rgba(220,38,38,.25)); }
+/* il cappello e la barba sono disegnati dentro il simbolo #prof-svg:
+   restano invisibili finché il CSS non assegna queste variabili */
+.costume-natale {
+  --pd-hat: #c81e1e;
+  --pd-hat-brim: #ffffff;
+  --pd-hat-pom: #ffffff;
+  --pd-beard: #ffffff;
+}
+.costume-natale .brand::after { content: none; }          /* niente emoji: c'è il cappello disegnato */
+.costume-natale .brand svg,
+.costume-natale .prof { filter: drop-shadow(0 0 6px rgba(200, 30, 30, .35)); }
+
+@media (max-width: 760px) {
+  .fest-tabellone { grid-template-columns: repeat(3, 1fr); }
+  .fest-palla { width: 4rem; height: 4rem; font-size: 1.8rem; }
+}
+
+/* ------------------------------------------------------------------ stampa */
+.fest-stampa { display: none; }
+@media print {
+  body > *:not(.fest-stampa) { display: none !important; }
+  .fest-stampa { display: block !important; color: #000; background: #fff; }
+  .fest-stampa h1 { font-size: 18pt; margin: 0 0 2mm; }
+  .fest-stampa-sotto { font-size: 9pt; margin: 0 0 5mm; }
+  .fest-stampa-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .fest-cartella-stampa { border: 1.5pt solid #000; padding: 3mm; break-inside: avoid; page-break-inside: avoid; }
+  .fest-cs-testa { display: flex; justify-content: space-between; gap: 3mm; font-size: 9pt; margin-bottom: 2mm; }
+  .fest-cs-tabella { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .fest-cs-tabella td { border: 1pt solid #000; height: 11mm; text-align: center; vertical-align: middle;
+    font-size: 14pt; font-weight: 700; }
+  @page { size: A4; margin: 10mm; }
+}
 
 @media (prefers-reduced-motion: reduce) { .fest-month, .fest-item { transition: none; } }

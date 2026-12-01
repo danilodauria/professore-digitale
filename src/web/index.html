@@ -72,6 +72,14 @@
       <g fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"><path d="M70 94 q3 -4 8 -5"/><path d="M110 94 q3 -4 8 -5"/></g>
       <path d="M78 128 q22 -12 44 0 q-8 8 -22 3 q-14 5 -22 -3z" fill="#9aa3ad"/>
       <ellipse class="mouth" cx="100" cy="139" rx="10" ry="5" fill="#8c2f1b"/>
+      <!-- costume da Babbo Natale: resta invisibile (transparent) fuori dal periodo,
+           si accende quando il CSS assegna --pd-hat, --pd-hat-brim e --pd-beard -->
+      <g class="pd-costume" pointer-events="none">
+        <path d="M58 84 Q100 20 128 14 Q142 40 144 84 Z" fill="var(--pd-hat, transparent)"/>
+        <rect x="54" y="76" width="92" height="14" rx="7" fill="var(--pd-hat-brim, transparent)"/>
+        <circle cx="128" cy="14" r="10" fill="var(--pd-hat-pom, transparent)"/>
+        <path d="M62 110 Q100 148 138 110 Q142 150 100 172 Q58 150 62 110 Z" fill="var(--pd-beard, transparent)"/>
+      </g>
     </symbol>
   </defs>
 </svg>

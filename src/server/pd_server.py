@@ -53,7 +53,8 @@ import pd_packs  # noqa: E402  (pacchetti di contenuti)
 import pd_aula   # noqa: E402  (quadro dell'aula in rete locale, stato della connessione)
 import pd_tablet  # noqa: E402  (condivisione con i tablet dell'aula, spenta se non la si accende)
 import pd_kokoro  # noqa: E402  (voce naturale Kokoro: Nicola e Sara, dalla 3.8)
-import pd_nonni   # noqa: E402  (Nonni Teach: interviste, podcast e sito, dalla 3.6)
+import pd_nonni
+import pd_tombola  # noqa: E402  (Tombola digitale: cartelle sui telefoni)
 
 SHARE_DIR = os.path.normpath(os.path.join(HERE, ".."))
 WEB_DIR = os.path.normpath(os.environ.get("PD_WEB_DIR") or os.path.join(SHARE_DIR, "web"))
@@ -836,6 +837,17 @@ class Handler(BaseHTTPRequestHandler):
             log("errore interno", repr(e))
             return self._error(500, "errore interno: %s" % e)
 
+    def _tombola(self, path):
+        corpo = self._read_json() if self.command == "POST" else None
+        try:
+            codice, oggetto = pd_tombola.gestisci(self.command, path, corpo,
+                                                  getattr(self, "_sessione_token", None), self.ospite)
+        except PermissionError as e:
+            return self._error(403, str(e))
+        except ValueError as e:
+            return self._error(400, str(e))
+        return self._send(codice, oggetto)
+
     # --- file statici ---
     def _static(self, path):
         if path in ("", "/"):
@@ -899,6 +911,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "packs": packs, "errori": errori})
         if path == "/api/tablet" and TABLET[0]:
             return self._send(200, TABLET[0].stato())
+        if path.startswith("/api/tombola"):
+            return self._tombola(path)
         m = re.match(r"^/api/data/([a-z]+)$", path)
         if m:
             key = m.group(1)
@@ -935,6 +949,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- API POST ---
     def _api_post(self, path):
+        if path.startswith("/api/tombola"):
+            return self._tombola(path)
         if path.startswith("/api/nonni/"):
             return self._nonni_post(path)
         if path == "/api/heartbeat":
@@ -1232,11 +1248,12 @@ class TabletHandler(Handler):
         LAST_SEEN[0] = time.time()
         path, _, query = self.path.partition("?")
         q = urllib.parse.parse_qs(query)
-        if path == "/" and "c" in q:
+        if path in ("/", "/index.html", "/tombola.html") and "c" in q:
             esito, token = tab.prova_codice(self._ip(), q["c"][0].strip())
             if esito == "ok":
+                destinazione = "/" if path in ("/", "/index.html") else path
                 return self._send(303, b"", "text/plain; charset=utf-8", {
-                    "Location": "/", "Set-Cookie": "%s=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Strict" %
+                    "Location": destinazione, "Set-Cookie": "%s=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Strict" %
                     (pd_tablet.COOKIE, token, pd_tablet.SESSIONE_S)})
             return self._pagina_codice(esito, 429 if esito == "troppi" else 403)
         token = self._token()
@@ -1244,11 +1261,12 @@ class TabletHandler(Handler):
         if not sess:
             if path.startswith("/api/"):
                 return self._vietato("serve il codice del facilitatore")
-            if path in ("/", "/index.html"):
+            if path in ("/", "/index.html", "/tombola.html"):
                 return self._pagina_codice("scaduto" if token else "")
             return self._vietato("serve il codice del facilitatore")
+        self._sessione_token = token
         if path.startswith("/api/"):
-            if path not in pd_tablet.OSPITE_GET:
+            if path not in pd_tablet.OSPITE_GET and not path.startswith("/api/tombola"):
                 return self._vietato()
             return self._api_get(path)
         return self._static(path)
@@ -1264,11 +1282,14 @@ class TabletHandler(Handler):
         sess = tab.sessione(token, self._ip())
         if not sess:
             return self._vietato("serve il codice del facilitatore")
-        if path not in pd_tablet.OSPITE_POST:
+        if path not in pd_tablet.OSPITE_POST and not path.startswith("/api/tombola/"):
             return self._vietato()
+        self._sessione_token = token
         LAST_SEEN[0] = time.time()
         if path == "/api/ospite/presenza":
             return self._post_ospite(self._presenza, token, sess)
+        if path.startswith("/api/tombola/"):
+            return self._post_protetto(path)
         sem = tab.chat if path == "/api/chat" else tab.tts
         if not sem.acquire(False):
             return self._error(503, "il PC dell'aula sta già rispondendo ad altri tablet: riprovate tra poco")

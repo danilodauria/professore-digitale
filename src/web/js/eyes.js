@@ -159,15 +159,29 @@
    *  Applica una classe al <html> che il CSS usa per gli overlay.
    * ------------------------------------------------------------------ */
   function costumePerData() {
-    var d = new Date();
-    var m = d.getMonth() + 1, g = d.getDate();
-    var key = (m < 10 ? "0" : "") + m + "-" + (g < 10 ? "0" : "") + g;
+    /* Il calendario delle feste (js/festivita.js) e' l'unica fonte: il Professore
+       indossa il costume del periodo in corso e torna in veste originale negli
+       altri giorni. Se festivita.js non c'e', non si applica alcun costume. */
     var html = document.documentElement;
-    // rimuovi costumi precedenti
-    html.classList.remove("costume-natale", "costume-befana", "costume-carnevale");
-    if (key >= "12-01" && key <= "12-26") html.classList.add("costume-natale");
-    else if (key >= "01-03" && key <= "01-08") html.classList.add("costume-befana");
-    else if (key >= "02-01" && key <= "02-20") html.classList.add("costume-carnevale");
+    var classi = (html.className || "").split(/\s+/);
+    var tenute = [];
+    for (var i = 0; i < classi.length; i++) {
+      if (classi[i] && classi[i].indexOf("costume-") !== 0) tenute.push(classi[i]);
+    }
+    html.className = tenute.join(" ");
+    var festa = null;
+    try { festa = PD.festaOggi ? PD.festaOggi() : null; } catch (e) { festa = null; }
+    var brand = document.querySelector(".brand");
+    if (festa) {
+      html.classList.add("in-festa");
+      html.classList.add("costume-" + festa.id);
+      html.setAttribute("data-festa-ico", festa.ico || "");
+      if (brand) brand.setAttribute("data-festa-ico", festa.ico || "");
+    } else {
+      html.classList.remove("in-festa");
+      html.removeAttribute("data-festa-ico");
+      if (brand) brand.removeAttribute("data-festa-ico");
+    }
   }
   PD.aggiornaCostume = costumePerData;
 

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d5c8f">
+<title>Tombola del Professore</title>
+<style>
+:root { --blu:#1d5c8f; --ambra:#f59e0b; --verde:#16a34a; --bg:#f6f3ec; --testo:#1d2433; }
+* { box-sizing: border-box; }
+body { margin:0; font-family:"DejaVu Sans",Arial,sans-serif; background:var(--bg); color:var(--testo); }
+header { background:var(--blu); color:#fff; padding:.8rem 1rem; position:sticky; top:0; z-index:5; }
+header h1 { margin:0; font-size:1.15rem; }
+header p { margin:.2rem 0 0; font-size:.85rem; opacity:.9; }
+main { padding:1rem; max-width:34rem; margin:0 auto; }
+.card { background:#fff; border-radius:14px; padding:1rem; box-shadow:0 2px 10px rgba(0,0,0,.08); margin-bottom:1rem; }
+h2 { margin:.1rem 0 .6rem; font-size:1.05rem; }
+label { display:block; font-weight:600; margin:.6rem 0 .25rem; }
+input { width:100%; font-size:1.15rem; padding:.7rem; border:2px solid #c9d3df; border-radius:10px; }
+button { font-size:1.1rem; padding:.8rem 1rem; border:0; border-radius:12px; background:var(--blu); color:#fff; width:100%; margin-top:.9rem; font-weight:700; }
+button:disabled { opacity:.5; }
+.errore { color:#a01818; font-weight:700; margin-top:.6rem; }
+.ultimo { display:flex; align-items:center; gap:1rem; }
+.ultimo .palla { width:5.2rem; height:5.2rem; border-radius:50%; background:var(--ambra); color:#fff; display:flex; align-items:center; justify-content:center; font-size:2.4rem; font-weight:800; flex:none; }
+.ultimo .etichetta { font-size:.9rem; color:#555; }
+.ultimo .nome { font-weight:700; }
+.cartella { display:grid; grid-template-columns:repeat(9,1fr); gap:.22rem; }
+.cella { aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:7px; background:#eef2f7; border:1px solid #d5dde8; font-weight:700; font-size:.95rem; cursor:pointer; user-select:none; }
+.cella.vuota { background:transparent; border:0; cursor:default; }
+.cella.uscito { background:#fde7c3; border-color:var(--ambra); }
+.cella.segnato { background:var(--verde); border-color:var(--verde); color:#fff; }
+.cella.numero-mio { outline:3px solid var(--blu); }
+.estratti { display:flex; flex-wrap:wrap; gap:.3rem; }
+.estratti span { background:#e8eef6; border-radius:999px; padding:.25rem .55rem; font-weight:700; font-size:.9rem; }
+.estratti span.ultimo { background:var(--ambra); color:#fff; }
+.vittoria { margin-top:.8rem; font-size:1.3rem; font-weight:800; color:var(--verde); min-height:1.6rem; }
+.muted { color:#5b6473; font-size:.9rem; }
+.badge { display:inline-block; background:var(--blu); color:#fff; border-radius:999px; padding:.15rem .6rem; font-size:.85rem; font-weight:700; }
+.avviso { background:#fff7e6; border:1px solid #f0c36d; border-radius:12px; padding:.8rem; font-size:.95rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎉 Tombola del Professore</h1>
+  <p>Scrivete nome e cognome, ricevete la vostra cartella e toccate i numeri che escono.</p>
+</header>
+<main>
+  <section class="card" id="registrazione">
+    <h2>Chi gioca?</h2>
+    <form id="form-registrazione" autocomplete="off">
+      <label for="nome">Nome</label>
+      <input id="nome" name="nome" maxlength="30" required>
+      <label for="cognome">Cognome</label>
+      <input id="cognome" name="cognome" maxlength="30" required>
+      <button type="submit">Prendi la mia cartella</button>
+      <div class="errore" id="errore-registrazione" role="alert"></div>
+    </form>
+  </section>
+
+  <section class="card" id="partita" hidden>
+    <div class="ultimo">
+      <div class="palla" id="ultimo-numero">–</div>
+      <div>
+        <div class="etichetta">Ultimo numero uscito</div>
+        <div class="nome" id="mio-nome"></div>
+        <div><span class="badge" id="mio-numero"></span></div>
+      </div>
+    </div>
+    <div class="vittoria" id="vittoria"></div>
+    <h2 style="margin-top:1rem">La vostra cartella</h2>
+    <div class="cartella" id="cartella"></div>
+    <p class="muted">Toccate un numero <b>quando esce</b>: diventa verde. Se sbagliate, toccatelo di nuovo.</p>
+    <h2 style="margin-top:1rem">Numeri usciti <span class="muted" id="conteggio"></span></h2>
+    <div class="estratti" id="estratti"></div>
+    <div class="avviso" id="avviso" hidden></div>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var stato = null, mio = null, timer = 0, invio = false;
+
+  function $(id) { return document.getElementById(id); }
+  function testo(el, t) { if (el) el.textContent = t; }
+
+  function chiama(percorso, corpo) {
+    var init = { method: corpo === undefined ? "GET" : "POST", headers: {}, credentials: "same-origin" };
+    if (corpo !== undefined) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(corpo); }
+    return fetch(percorso, init).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.error || ("HTTP " + r.status)); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+
+  function erroreRegistrazione(msg) { testo($("errore-registrazione"), msg || ""); }
+
+  function registra(ev) {
+    if (ev) ev.preventDefault();
+    erroreRegistrazione("");
+    var nome = $("nome").value.trim(), cognome = $("cognome").value.trim();
+    if (nome.length < 2 || cognome.length < 2) { erroreRegistrazione("Scrivete nome e cognome."); return; }
+    var b = $("form-registrazione").querySelector("button");
+    b.disabled = true;
+    chiama("/api/tombola/giocatore", { nome: nome, cognome: cognome }).then(function (g) {
+      mio = g;
+      $("registrazione").hidden = true;
+      $("partita").hidden = false;
+      disegna();
+      avvia();
+    }).catch(function (e) {
+      b.disabled = false;
+      if (e.status === 403) { erroreRegistrazione("Collegamento scaduto: chiedete al facilitatore un nuovo QR code."); }
+      else erroreRegistrazione(e.message);
+    });
+  }
+
+  function avvia() {
+    clearInterval(timer);
+    timer = setInterval(aggiorna, 2000);
+  }
+
+  function aggiorna() {
+    if (invio) return;
+    chiama("/api/tombola").then(function (s) {
+      stato = s;
+      if (s.mio) {
+        mio = s.mio;
+        if ($("partita").hidden) {
+          $("registrazione").hidden = true;
+          $("partita").hidden = false;
+          if (!timer) avvia();
+        }
+      }
+      disegna();
+      $("avviso").hidden = true;
+    }).catch(function (e) {
+      if (e.status === 403) { $("avviso").hidden = false; testo($("avviso"), "Collegamento scaduto: chiedete un nuovo QR code al facilitatore."); }
+    });
+  }
+
+  function disegna() {
+    if (!stato || !mio) return;
+    testo($("ultimo-numero"), stato.ultimo == null ? "–" : String(stato.ultimo));
+    testo($("mio-nome"), mio.nome + " " + mio.cognome);
+    testo($("mio-numero"), "Cartella n. " + mio.numero);
+    testo($("vittoria"), mio.vittoria || "");
+    testo($("conteggio"), "(" + stato.estratti.length + "/90)");
+
+    var usciti = {};
+    stato.estratti.forEach(function (n) { usciti[n] = true; });
+    var segnati = {};
+    (mio.segnati || []).forEach(function (n) { segnati[n] = true; });
+
+    var box = $("cartella");
+    box.innerHTML = "";
+    mio.cartella.forEach(function (riga) {
+      riga.forEach(function (n) {
+        var c = document.createElement("div");
+        if (!n) { c.className = "cella vuota"; box.appendChild(c); return; }
+        c.className = "cella";
+        c.textContent = n;
+        if (usciti[n]) c.classList.add("uscito");
+        if (segnati[n]) c.classList.add("segnato");
+        if (usciti[n]) {
+          c.setAttribute("role", "button");
+          c.setAttribute("tabindex", "0");
+          c.addEventListener("click", function () { segna(n); });
+          c.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); segna(n); } });
+        }
+        box.appendChild(c);
+      });
+    });
+
+    var ex = $("estratti");
+    ex.innerHTML = "";
+    stato.estratti.forEach(function (n) {
+      var s = document.createElement("span");
+      s.textContent = n;
+      if (n === stato.ultimo) s.className = "ultimo";
+      ex.appendChild(s);
+    });
+  }
+
+  function segna(n) {
+    if (invio) return;
+    invio = true;
+    chiama("/api/tombola/segna", { numero: n }).then(function (g) {
+      mio = g; disegna();
+    }).catch(function (e) {
+      $("avviso").hidden = false;
+      testo($("avviso"), e.message);
+    }).then(function () { invio = false; });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    $("form-registrazione").addEventListener("submit", registra);
+    aggiorna();
+  });
+})();
+</script>
+</body>
+</html>
