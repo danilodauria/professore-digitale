@@ -1,25 +1,37 @@
 {
+  "formato": "professore-digitale-contenuti",
+  "formato_versione": 1,
   "id": "festivita",
   "titolo": "Festività italiane",
+  "versione": "1.0.0",
+  "autore": "Danilo D'Auria",
   "licenza": "CC BY-NC-SA 4.0",
+  "descrizione": "Tre domande sulle principali festività italiane, per la guida interna del Professore.",
+  "richiede_app": "3.0.0",
+  "suggerimenti": ["Quando si festeggia il Natale?", "Chi è la Befana?"],
   "domande": [
     {
       "domanda": "Quale festa si celebra il 25 dicembre?",
-      "opzioni": ["Pasqua", "Natale", "Epifania", "Ferragosto"],
-      "corretta": 1,
-      "spiegazione": "Il 25 dicembre si festeggia il Natale."
+      "parole_chiave": ["natale", "25 dicembre", "dicembre"],
+      "risposta": "Il **25 dicembre** si festeggia il **Natale**, la nascita di Gesù. In Italia è festa nazionale e giorno di riposo.",
+      "schema": "",
+      "lezione": ""
     },
     {
       "domanda": "Chi porta i regali la notte dell'Epifania?",
-      "opzioni": ["Babbo Natale", "La Befana", "Il Coniglio pasquale", "San Valentino"],
-      "corretta": 1,
-      "spiegazione": "La Befana porta dolci (o carbone) ai bambini la notte tra il 5 e il 6 gennaio."
+      "parole_chiave": ["befana", "epifania", "6 gennaio", "regali"],
+      "risposta": "La **Befana** porta dolci (o carbone) ai bambini la notte tra il **5 e il 6 gennaio**, giorno dell'Epifania.",
+      "schema": "",
+      "lezione": ""
     },
     {
       "domanda": "Il 15 agosto in Italia si festeggia:",
-      "opzioni": ["Ferragosto", "Ognissanti", "La Liberazione", "La Repubblica"],
-      "corretta": 0,
-      "spiegazione": "Il 15 agosto è il Ferragosto, festa dell'Assunzione."
+      "parole_chiave": ["ferragosto", "15 agosto", "agosto"],
+      "risposta": "Il **15 agosto** è il **Ferragosto**, festa dell'Assunzione di Maria. È il giorno tradizionale delle vacanze estive.",
+      "schema": "",
+      "lezione": ""
     }
-  ]
+  ],
+  "lezioni": [],
+  "prove": []
 }
