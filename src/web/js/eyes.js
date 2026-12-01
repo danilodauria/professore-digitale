@@ -154,7 +154,26 @@
     kick();
   }
 
+  /* ------------------------------------------------------------------
+   *  Costume del Professore in base al calendario (fase 1: Natale).
+   *  Applica una classe al <html> che il CSS usa per gli overlay.
+   * ------------------------------------------------------------------ */
+  function costumePerData() {
+    var d = new Date();
+    var m = d.getMonth() + 1, g = d.getDate();
+    var key = (m < 10 ? "0" : "") + m + "-" + (g < 10 ? "0" : "") + g;
+    var html = document.documentElement;
+    // rimuovi costumi precedenti
+    html.classList.remove("costume-natale", "costume-befana", "costume-carnevale");
+    if (key >= "12-01" && key <= "12-26") html.classList.add("costume-natale");
+    else if (key >= "01-03" && key <= "01-08") html.classList.add("costume-befana");
+    else if (key >= "02-01" && key <= "02-20") html.classList.add("costume-carnevale");
+  }
+  PD.aggiornaCostume = costumePerData;
+
   function start() {
+    costumePerData();
+    setInterval(costumePerData, 60 * 60 * 1000);
     document.documentElement.classList.add("eyes-js");
     blink.next = now() + rand(1500, 4000);
     var opts = { passive: true };
