@@ -236,6 +236,9 @@ void tablet_presenza(req_t *r, jv *req);         /* POST /api/ospite/presenza */
 int  tablet_posto(int chat);                     /* limite di richieste insieme (IA o voce): 1 = c'e' posto */
 void tablet_libera(int chat);
 
+/* tombola digitale (pd_tombola.c): cartelle sui telefoni via QR, come pd_tombola.py */
+void tombola_api(req_t *r, int post);            /* /api/tombola*, dal PC e dai telefoni collegati */
+
 /* configurazione guidata */
 void setup_api(req_t *r, const char *path);
 void setup_plan_json(buf_t *b);
