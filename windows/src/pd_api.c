@@ -404,6 +404,9 @@ void handle_api(req_t *r) {
         if (r->ospite) { send_error(r, 403, "non consentito dai tablet"); return; }
         nonni_api(r, post); return;
     }
+    if (!strncmp(path, "/api/tombola", 12) && (!path[12] || path[12] == '/')) {   /* tombola: PC e telefoni collegati */
+        tombola_api(r, post); return;
+    }
     if (!r->ospite && !strcmp(path, "/api/tablet")) {        /* condivisione con i tablet: solo da questo PC */
         if (!post) { tablet_api(r, NULL); return; }
         req = read_json(r, err, sizeof err);
