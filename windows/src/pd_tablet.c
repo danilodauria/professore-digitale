@@ -7,7 +7,8 @@
  *   - codice di 6 cifre: http://IP:8768/?c=CODICE -> cookie casuale (HttpOnly, SameSite=Strict, 12 ore) e ritorno a "/";
  *     al massimo 10 tentativi al minuto per indirizzo;
  *   - con la sessione: file dell'interfaccia, GET /api/status (ridotta), /api/packs (senza percorsi), /api/rete,
- *     POST /api/tts, /api/chat (poche richieste insieme), /api/ospite/presenza (quadro dell'aula). Il resto: 403.
+ *     POST /api/tts, /api/chat (poche richieste insieme), /api/ospite/presenza (quadro dell'aula), GET /api/tombola
+ *     e POST /api/tombola/giocatore|segna (le cartelle della tombola; estrazione e stampa restano sul PC). Il resto: 403.
  * Compatibile con Windows XP SP3 (CryptGenRandom, Winsock 2). Ideato e sviluppato da Danilo D'Auria - Licenza MIT */
 #include "pd.h"
 #include <wincrypt.h>
@@ -235,8 +236,9 @@ static void valore_c(const char *q, char *out, size_t n) {     /* ?c=123456 */
     }
 }
 static int consentita(const char *met, const char *path) {
-    if (!strcmp(met, "POST")) return !strcmp(path, "/api/tts") || !strcmp(path, "/api/chat") || !strcmp(path, "/api/ospite/presenza");
-    return !strcmp(path, "/api/status") || !strcmp(path, "/api/packs") || !strcmp(path, "/api/rete");
+    if (!strcmp(met, "POST")) return !strcmp(path, "/api/tts") || !strcmp(path, "/api/chat") || !strcmp(path, "/api/ospite/presenza") ||
+                                      !strcmp(path, "/api/tombola/giocatore") || !strcmp(path, "/api/tombola/segna");
+    return !strcmp(path, "/api/status") || !strcmp(path, "/api/packs") || !strcmp(path, "/api/rete") || !strcmp(path, "/api/tombola");
 }
 
 int tablet_ingresso(req_t *r) {
@@ -249,13 +251,14 @@ int tablet_ingresso(req_t *r) {
         if (strcmp(r->origin, o)) { send_error(r, 403, "origine non consentita"); return 0; }
     }
     if (!post && strcmp(r->method, "GET")) return 1;              /* altri metodi: 405 */
-    if (!post && !strcmp(r->path, "/")) {
+    if (!post && (!strcmp(r->path, "/") || !strcmp(r->path, "/index.html") || !strcmp(r->path, "/tombola.html"))) {
         char c[64]; valore_c(r->query, c, sizeof c);
         if (c[0]) {
             char tok[33] = ""; const char *esito = prova_codice(r->ip, c, tok);
             if (!strcmp(esito, "ok")) {
                 char extra[256];
-                snprintf(extra, sizeof extra, "Location: /\r\nSet-Cookie: pd_tablet=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Strict\r\n", tok, TAB_SESSIONE_S);
+                const char *dest = !strcmp(r->path, "/tombola.html") ? "/tombola.html" : "/";
+                snprintf(extra, sizeof extra, "Location: %s\r\nSet-Cookie: pd_tablet=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Strict\r\n", dest, tok, TAB_SESSIONE_S);
                 send_response(r, 303, "text/plain; charset=utf-8", "", 0, extra);
             } else pagina_codice(r, !strcmp(esito, "troppi") ? 429 : 403, esito);
             return 0;
@@ -263,7 +266,7 @@ int tablet_ingresso(req_t *r) {
     }
     token_da_cookie(r->cookie, r->token);
     if (!sessione(r->token, r->ip)) {
-        if (!post && (!strcmp(r->path, "/") || !strcmp(r->path, "/index.html")) ) pagina_codice(r, 200, r->token[0] ? "scaduto" : "");
+        if (!post && (!strcmp(r->path, "/") || !strcmp(r->path, "/index.html") || !strcmp(r->path, "/tombola.html"))) pagina_codice(r, 200, r->token[0] ? "scaduto" : "");
         else send_error(r, 403, "serve il codice del facilitatore");
         return 0;
     }
